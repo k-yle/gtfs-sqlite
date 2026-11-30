@@ -147,3 +147,25 @@ await importDBFromZip({
   },
 });
 ```
+
+# Trusted Types
+
+If you use [Trusted Types](https://developer.mozilla.org/en-US/docs/Web/API/Trusted_Types_API), you need to register the worker URL and allow it in your trusted-types policy.
+
+You could either update your existing policy to allow `workerUrl`, or create a dedicated policy for this package which only allows `workerUrl` and nothing else.
+For example:
+
+```ts
+import { setTrustedTypesPolicy, setWorkerUrl } from 'gtfs-sqlite';
+import workerUrl from 'gtfs-sqlite/sql.worker?worker&url'; // vite-specific syntax
+
+setWorkerUrl(workerUrl);
+setTrustedTypesPolicy(
+  trustedTypes.createPolicy('gtfs-sqlite', {
+    createScriptURL: (url) => {
+      if (url !== workerUrl) throw new Error('Not Allowed');
+      return url;
+    },
+  }),
+);
+```

@@ -6,7 +6,12 @@
     "module": "esnext",
     "moduleResolution": "bundler",
     "moduleDetection": "force",
-    "types": ["wicg-file-system-access", "wicg-task-scheduling", "vite/client"],
+    "types": [
+      "wicg-file-system-access",
+      "wicg-task-scheduling",
+      "vite/client",
+      "trusted-types"
+    ],
     "noUncheckedSideEffectImports": true
   },
   "include": ["src"]

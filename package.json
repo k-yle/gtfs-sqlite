@@ -24,6 +24,10 @@
       "types": "./dist/e2e.d.ts",
       "default": "./dist/e2e.js"
     },
+    "./sql.worker": {
+      "types": "./dist/sql.worker.d.ts",
+      "default": "./dist/sql.worker.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
@@ -48,6 +52,7 @@
   "devDependencies": {
     "@types/node": "^22.14.0",
     "@types/papaparse": "^5.3.15",
+    "@types/trusted-types": "^2.0.7",
     "@types/wicg-file-system-access": "^2023.10.6",
     "@types/wicg-task-scheduling": "^2024.1.0",
     "@vitest/web-worker": "^3.1.1",

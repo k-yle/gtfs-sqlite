@@ -215,3 +215,8 @@ export async function getAllDatabaseNames() {
 export async function deleteDatabase(databaseName: string) {
   return CommsChannel(undefined).deleteDatabase(databaseName);
 }
+
+export const setWorkerUrl: typeof real.setWorkerUrl = () => undefined; // noop
+
+export const setTrustedTypesPolicy: typeof real.setTrustedTypesPolicy = () =>
+  undefined; // noop

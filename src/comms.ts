@@ -1,9 +1,45 @@
 import type { importDBFromZip } from './import';
 import type { PoolMethods, SqlWorker } from './sql.worker';
 
-const broadcast = new Worker(new URL('sql.worker.js', import.meta.url), {
-  type: 'module',
-});
+// same approach as @types/react. We declare empty global interfaces so
+// this package is compatible with both @types/trusted-types and a future
+// official implementation.
+declare global {
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- decl merging
+  interface TrustedScriptURL {}
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- decl merging
+  interface TrustedTypePolicy {}
+}
+
+let broadcast: Worker | undefined;
+
+let workerUrl: string | undefined;
+/** overrides the URL used to load the webworker */
+export function setWorkerUrl(url: string | undefined) {
+  if (broadcast) {
+    throw new Error(
+      'setWorkerUrl called too late, webworker already registered',
+    );
+  }
+  workerUrl = url;
+}
+
+let trustedTypesPolicy: Partial<TrustedTypePolicy> | undefined;
+/**
+ * Optional, if you enforce trusted-types, then use this to register the policy.
+ * It only needs to allow the value passed to {@link setWorkerUrl}, everything
+ * else can be blocked.
+ */
+export function setTrustedTypesPolicy(
+  policy: Partial<TrustedTypePolicy> | undefined,
+) {
+  if (broadcast) {
+    throw new Error(
+      'setTrustedTypesPolicy called too late, webworker already registered',
+    );
+  }
+  trustedTypesPolicy = policy;
+}
 
 export namespace CommsChannel {
   export interface Outbound {
@@ -29,8 +65,8 @@ const callbacks: {
 
 let nextId = 0;
 
-broadcast.addEventListener(
-  'message',
+const onMessage =
+  //
   (event: MessageEvent<CommsChannel.Inbound>) => {
     const { msgId } = event.data;
 
@@ -49,8 +85,25 @@ broadcast.addEventListener(
     const { success, result } = event.data;
     callbacks[msgId][success ? 'resolve' : 'reject'](result);
     delete callbacks[msgId];
-  },
-);
+  };
+
+function getWorker() {
+  if (!broadcast) {
+    broadcast = workerUrl
+      ? new Worker(
+          trustedTypesPolicy
+            ? // TODO: @types/trusted-types can't patch this one, remove once natively supported
+              <never>trustedTypesPolicy.createScriptURL!(workerUrl)
+            : workerUrl,
+          { type: 'module' },
+        )
+      : new Worker(new URL('sql.worker.js', import.meta.url), {
+          type: 'module',
+        });
+    broadcast.addEventListener('message', onMessage);
+  }
+  return broadcast;
+}
 
 /** @internal */
 export function send(
@@ -62,7 +115,7 @@ export function send(
 
     callbacks[messageId] = { resolve, reject, onProgress };
 
-    broadcast.postMessage({
+    getWorker().postMessage({
       ...payload,
       msgId: messageId,
     } satisfies CommsChannel.Outbound);
